@@ -1,0 +1,22 @@
+generator client {
+  provider        = "prisma-client"
+  engineType      = "client"
+  runtime         = "nodejs"
+  moduleFormat    = "cjs"
+  output          = "../.generated"
+  binaryTargets   = ["native", "debian-openssl-3.0.x"]
+  previewFeatures = ["nativeDistinct", "postgresqlExtensions", "views"]
+}
+
+generator json {
+  namespace    = "PrismaJson"
+  provider     = "prisma-json-types-generator"
+  clientOutput = "../.generated"
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  schemas    = ["public", "admins", "users", "finances", "stats"]
+  extensions = [pg_trgm]
+}

@@ -1,0 +1,47 @@
+enum SettingTypeEnum {
+  SITE_INFO
+
+  @@map("setting_type")
+  @@schema("admins")
+}
+
+model Admin {
+  id          Int       @id @default(autoincrement()) @map("id")
+  username    String    @unique @map("username")
+  password    String    @map("password")
+  mfaSecret   String?   @map("mfa_secret")
+  lastLoginAt DateTime? @map("last_login_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  sessions AdminSession[]
+
+  @@index([username(ops: raw("gin_trgm_ops"))], type: Gin, name: "admin:username:gin")
+  @@map("admin")
+  @@schema("admins")
+}
+
+model AdminSession {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @map("id") @db.Uuid
+  adminId   Int      @map("admin_id")
+  ip        String?  @map("ip")
+  useragent String?  @map("useragent")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  admin Admin @relation(fields: [adminId], references: [id])
+
+  @@map("session")
+  @@schema("admins")
+}
+
+model Setting {
+  type      SettingTypeEnum @id @map("type")
+  config    Json            @map("config") /// [SettingConfigMeta]
+  createdAt DateTime        @default(now()) @map("created_at")
+  updatedAt DateTime        @updatedAt @map("updated_at")
+
+  @@index([type])
+  @@map("setting")
+  @@schema("admins")
+}

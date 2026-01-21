@@ -1,0 +1,53 @@
+services:
+  structure-postgresql:
+    image: postgres:18.0
+    restart: on-failure
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - "./docker/postgresql:/var/lib/postgresql"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: structure
+
+  structure-redis:
+    image: redis:8.2.1
+    restart: on-failure
+    ports:
+      - "127.0.0.1:6379:6379"
+    command: [ "redis-server", "--appendonly", "yes" ]
+
+  structure-emulator:
+    image: fsouza/fake-gcs-server:latest
+    container_name: structure-emulator
+    restart: unless-stopped
+    ports:
+      - "4443:4443"
+    environment:
+      - STORAGE_DIR=/data
+    volumes:
+      - ./docker/gcs/data:/data
+    command:
+      [
+        "-scheme", "http",
+        "-host", "0.0.0.0",
+        "-port", "4443",
+        "-filesystem-root", "/data",
+        "-public-host", "localhost:4443"
+      ]
+
+  structure-bucket:
+    image: curlimages/curl:latest
+    depends_on:
+      - structure-emulator
+    entrypoint:
+      - sh
+      - -c
+      - |
+        echo "Waiting for GCS emulator..."
+        sleep 3
+        echo "Creating bucket structure..."
+        curl -v -X POST http://gcs-emulator:4443/storage/v1/b \
+          -H "Content-Type: application/json" \
+          -d '{"name": "structure"}'

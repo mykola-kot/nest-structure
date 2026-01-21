@@ -1,0 +1,30 @@
+model User {
+  id          Int      @id @default(autoincrement()) @map("id")
+  username    String?  @unique @map("username")
+  password    String?  @map("password")
+  email       String   @unique @map("email")
+  lastLoginAt DateTime @default(now()) @map("last_login_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  sesions UserSession[]
+
+  @@index([username(ops: raw("gin_trgm_ops"))], type: Gin, name: "user:username:gin")
+  @@index([email(ops: raw("gin_trgm_ops"))], type: Gin, name: "user:email:gin")
+  @@map("user")
+  @@schema("users")
+}
+
+model UserSession {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @map("id") @db.Uuid
+  userId    Int      @map("user_id")
+  ip        String?  @map("ip")
+  useragent String?  @map("useragent")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("session")
+  @@schema("users")
+}
